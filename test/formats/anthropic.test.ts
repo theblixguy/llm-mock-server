@@ -80,6 +80,21 @@ describe("Anthropic Format", () => {
       expect(req.toolNames).toEqual(["get_weather", "search"]);
     });
 
+    it("separates server tools from user-defined tools", () => {
+      const req = anthropicFormat.parseRequest({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1024,
+        messages: [{ role: "user", content: "search" }],
+        tools: [
+          { name: "read_file", input_schema: { type: "object" } },
+          { type: "web_search_20250305", name: "web_search", max_uses: 5 },
+        ],
+      });
+      expect(req.tools).toHaveLength(1);
+      expect(req.toolNames).toEqual(["read_file"]);
+      expect(req.serverToolTypes).toEqual(["web_search_20250305"]);
+    });
+
     it("extracts lastToolCallId from tool_result blocks", () => {
       const req = anthropicFormat.parseRequest({
         model: "claude-sonnet-4-6",

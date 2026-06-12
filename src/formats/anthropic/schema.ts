@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export {
   AnthropicRequestSchema,
+  ToolDefinitionSchema,
+  ServerToolSchema,
   type AnthropicRequest,
 } from "llm-schemas/anthropic";
 

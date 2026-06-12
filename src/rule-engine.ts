@@ -43,6 +43,11 @@ function compileMatcher(match: Match): (req: MockRequest) => boolean {
     if (obj.format !== undefined && req.format !== obj.format) return false;
     if (obj.toolName !== undefined && !req.toolNames.includes(obj.toolName))
       return false;
+    if (
+      obj.serverTool !== undefined &&
+      !req.serverToolTypes.includes(obj.serverTool)
+    )
+      return false;
     if (obj.toolCallId !== undefined && req.lastToolCallId !== obj.toolCallId)
       return false;
     if (obj.predicate && !obj.predicate(req)) return false;

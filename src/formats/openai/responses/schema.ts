@@ -3,6 +3,9 @@ import { z } from "zod";
 export {
   ResponsesRequestSchema,
   FunctionToolSchema,
+  InputMessageSchema,
+  FunctionCallInputSchema,
+  FunctionCallOutputSchema,
   type ResponsesRequest,
 } from "llm-schemas/openai/responses";
 

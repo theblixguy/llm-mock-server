@@ -3,7 +3,12 @@ import {
   buildMockRequest,
   type RequestMeta,
 } from "#formats/request-helpers.js";
-import { AnthropicRequestSchema, type AnthropicRequest } from "./schema.js";
+import {
+  AnthropicRequestSchema,
+  ToolDefinitionSchema,
+  ServerToolSchema,
+  type AnthropicRequest,
+} from "./schema.js";
 
 function extractSystem(system: AnthropicRequest["system"]): Message[] {
   if (system == null) return [];
@@ -49,11 +54,29 @@ function parseMessages(req: AnthropicRequest): readonly Message[] {
 
 function parseTools(req: AnthropicRequest): readonly ToolDef[] | undefined {
   if (!req.tools) return undefined;
-  return req.tools.map((t) => ({
-    name: t.name,
-    description: t.description,
-    parameters: t.input_schema,
-  }));
+  return req.tools.flatMap((t) => {
+    // Keep user-defined tools (those with an input_schema). Drop Anthropic
+    // server tools like web_search or bash, which are built-in capabilities
+    // keyed by a versioned `type` rather than a user-authored tool.
+    const tool = ToolDefinitionSchema.safeParse(t);
+    return tool.success
+      ? [
+          {
+            name: tool.data.name,
+            description: tool.data.description,
+            parameters: tool.data.input_schema,
+          },
+        ]
+      : [];
+  });
+}
+
+function parseServerToolTypes(req: AnthropicRequest): readonly string[] {
+  if (!req.tools) return [];
+  return req.tools.flatMap((t) => {
+    const server = ServerToolSchema.safeParse(t);
+    return server.success ? [server.data.type] : [];
+  });
 }
 
 export function parseRequest(body: unknown, meta?: RequestMeta): MockRequest {
@@ -63,6 +86,7 @@ export function parseRequest(body: unknown, meta?: RequestMeta): MockRequest {
     req,
     parseMessages(req),
     parseTools(req),
+    parseServerToolTypes(req),
     "claude-sonnet-4-6",
     body,
     meta,

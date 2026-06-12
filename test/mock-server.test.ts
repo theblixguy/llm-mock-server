@@ -491,6 +491,31 @@ describe("MockServer (end-to-end)", () => {
     });
   });
 
+  describe("whenServerTool()", () => {
+    it("matches a server-side tool by its type", async () => {
+      server.whenServerTool("web_search_20250305").reply("Web search enabled!");
+      server.fallback("No match.");
+
+      const j1 = await postAnthropic("search the web", {
+        tools: [{ type: "web_search_20250305", name: "web_search" }],
+      });
+      expect(j1.content[0]!.text).toBe("Web search enabled!");
+
+      const j2 = await postAnthropic("just a question");
+      expect(j2.content[0]!.text).toBe("No match.");
+    });
+
+    it("does not match user-defined tools", async () => {
+      server.whenServerTool("read_file").reply("Server tool!");
+      server.fallback("No match.");
+
+      const json = await postAnthropic("read it", {
+        tools: [{ name: "read_file", input_schema: { type: "object" } }],
+      });
+      expect(json.content[0]!.text).toBe("No match.");
+    });
+  });
+
   describe("whenToolResult()", () => {
     it("matches when request has a tool result with the specified id", async () => {
       server.whenToolResult("call_abc").reply("Got the tool result!");

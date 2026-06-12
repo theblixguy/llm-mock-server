@@ -6,6 +6,9 @@ import {
 import {
   ResponsesRequestSchema,
   FunctionToolSchema,
+  InputMessageSchema,
+  FunctionCallInputSchema,
+  FunctionCallOutputSchema,
   type ResponsesRequest,
 } from "./schema.js";
 
@@ -30,18 +33,38 @@ function parseInput(req: ResponsesRequest): readonly Message[] {
     return [...instructions, { role: "user", content: req.input }];
   }
 
-  const messages = req.input.map((item): Message => {
-    if ("call_id" in item) {
-      return {
-        role: "tool",
-        content: "output" in item ? item.output : item.arguments,
-        toolCallId: item.call_id,
-      };
+  const messages = req.input.flatMap((item): Message[] => {
+    const output = FunctionCallOutputSchema.safeParse(item);
+    if (output.success) {
+      return [
+        {
+          role: "tool",
+          content: output.data.output,
+          toolCallId: output.data.call_id,
+        },
+      ];
     }
-    return {
-      role: item.role === "developer" ? "system" : item.role,
-      content: extractInputContent(item.content),
-    };
+    const call = FunctionCallInputSchema.safeParse(item);
+    if (call.success) {
+      return [
+        {
+          role: "tool",
+          content: call.data.arguments,
+          toolCallId: call.data.call_id,
+        },
+      ];
+    }
+    const message = InputMessageSchema.safeParse(item);
+    if (message.success) {
+      return [
+        {
+          role:
+            message.data.role === "developer" ? "system" : message.data.role,
+          content: extractInputContent(message.data.content),
+        },
+      ];
+    }
+    return [];
   });
 
   return [...instructions, ...messages];
@@ -49,14 +72,26 @@ function parseInput(req: ResponsesRequest): readonly Message[] {
 
 function parseTools(req: ResponsesRequest): readonly ToolDef[] | undefined {
   if (!req.tools) return undefined;
-  return req.tools
-    .map((t) => FunctionToolSchema.safeParse(t))
-    .filter((r) => r.success)
-    .map((r) => ({
-      name: r.data.name,
-      description: r.data.description,
-      parameters: r.data.parameters,
-    }));
+  return req.tools.flatMap((t) => {
+    const tool = FunctionToolSchema.safeParse(t);
+    return tool.success
+      ? [
+          {
+            name: tool.data.name,
+            description: tool.data.description,
+            parameters: tool.data.parameters,
+          },
+        ]
+      : [];
+  });
+}
+
+function parseServerToolTypes(req: ResponsesRequest): readonly string[] {
+  if (!req.tools) return [];
+  return req.tools.flatMap((t) => {
+    const type = t["type"];
+    return typeof type === "string" && type !== "function" ? [type] : [];
+  });
 }
 
 export function parseRequest(body: unknown, meta?: RequestMeta): MockRequest {
@@ -66,6 +101,7 @@ export function parseRequest(body: unknown, meta?: RequestMeta): MockRequest {
     req,
     parseInput(req),
     parseTools(req),
+    parseServerToolTypes(req),
     "codex-mini",
     body,
     meta,

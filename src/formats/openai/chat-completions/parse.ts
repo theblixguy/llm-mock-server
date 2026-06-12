@@ -16,9 +16,31 @@ function extractContent(
     .join("\n");
 }
 
+function normaliseRole(
+  role: OpenAIRequest["messages"][number]["role"],
+): Message["role"] {
+  switch (role) {
+    case undefined:
+    case "user":
+      return "user";
+    case "developer":
+    case "system":
+      return "system";
+    case "function":
+    case "tool":
+      return "tool";
+    case "assistant":
+      return "assistant";
+    default: {
+      const _exhaustive: never = role;
+      return _exhaustive;
+    }
+  }
+}
+
 function parseMessages(req: OpenAIRequest): readonly Message[] {
   return req.messages.map((m) => ({
-    role: m.role === "developer" ? "system" : (m.role ?? "user"),
+    role: normaliseRole(m.role),
     content: extractContent(m.content),
     ...(m.tool_call_id !== undefined && { toolCallId: m.tool_call_id }),
   }));
@@ -26,11 +48,17 @@ function parseMessages(req: OpenAIRequest): readonly Message[] {
 
 function parseTools(req: OpenAIRequest): readonly ToolDef[] | undefined {
   if (!req.tools) return undefined;
-  return req.tools.map((t) => ({
-    name: t.function.name,
-    description: t.function.description,
-    parameters: t.function.parameters,
-  }));
+  return req.tools.map((t) =>
+    "function" in t
+      ? {
+          name: t.function.name,
+          description: t.function.description,
+          parameters: t.function.parameters,
+        }
+      : // Custom tools (GPT-5 family) take grammar-constrained text rather than
+        // JSON-Schema parameters. Keep the name and description for matching.
+        { name: t.custom.name, description: t.custom.description },
+  );
 }
 
 export function parseRequest(body: unknown, meta?: RequestMeta): MockRequest {
@@ -40,6 +68,9 @@ export function parseRequest(body: unknown, meta?: RequestMeta): MockRequest {
     req,
     parseMessages(req),
     parseTools(req),
+    // Chat completions has no server tools in its `tools` array, just function
+    // and custom tools. Built-ins live in separate fields like web_search_options.
+    [],
     "gpt-5.4",
     body,
     meta,

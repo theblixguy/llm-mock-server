@@ -47,6 +47,8 @@ export interface MatchObject {
   readonly format?: FormatName;
   /** Match when the request includes a tool definition with this name. */
   readonly toolName?: string;
+  /** Match when the request enabled a server-side tool with this `type` (e.g. `web_search_20250305`). */
+  readonly serverTool?: string;
   /** Match when the last tool-result message has this `tool_call_id`. */
   readonly toolCallId?: string;
   /** Extra predicate that runs after all other fields pass. */

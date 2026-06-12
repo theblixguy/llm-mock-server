@@ -1,6 +1,6 @@
 {
   "name": "llm-mock-server",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "description": "A standalone mock LLM server for deterministic testing: OpenAI, Anthropic, and Responses API formats",
   "type": "module",
   "engines": {
@@ -51,22 +51,22 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "commander": "14.0.3",
+    "commander": "15.0.0",
     "fastify": "5.8.5",
     "json5": "2.2.3",
-    "llm-schemas": "1.0.5",
+    "llm-schemas": "1.1.0",
     "picocolors": "1.1.1",
-    "zod": "4.4.2"
+    "zod": "4.4.3"
   },
   "devDependencies": {
-    "@types/node": "25.6.0",
-    "@vitest/coverage-v8": "4.1.5",
-    "oxfmt": "0.47.0",
-    "oxlint": "1.62.0",
-    "tsx": "4.21.0",
+    "@types/node": "25.9.3",
+    "@vitest/coverage-v8": "4.1.8",
+    "oxfmt": "0.54.0",
+    "oxlint": "1.69.0",
+    "tsx": "4.22.4",
     "typedoc": "0.28.19",
     "typedoc-theme-oxide": "0.3.0",
     "typescript": "6.0.3",
-    "vitest": "4.1.5"
+    "vitest": "4.1.8"
   }
 }

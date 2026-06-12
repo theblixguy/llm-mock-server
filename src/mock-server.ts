@@ -50,7 +50,7 @@ export interface MockServerOptions {
 
 type RuleAPI = Pick<
   RuleBuilder,
-  "when" | "whenTool" | "whenToolResult" | "nextError"
+  "when" | "whenTool" | "whenServerTool" | "whenToolResult" | "nextError"
 >;
 
 /**
@@ -83,6 +83,8 @@ export class MockServer implements RuleAPI {
   when = this.rules_.when.bind(this.rules_);
   /** Shorthand for `when({ toolName })`. */
   whenTool = this.rules_.whenTool.bind(this.rules_);
+  /** Shorthand for `when({ serverTool })`. Matches a server-side tool by its `type`. */
+  whenServerTool = this.rules_.whenServerTool.bind(this.rules_);
   /** Shorthand for `when({ toolCallId })`. */
   whenToolResult = this.rules_.whenToolResult.bind(this.rules_);
   /** Queue a one-shot error for the very next request. Fires once then removes itself. */
