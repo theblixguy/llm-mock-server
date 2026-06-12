@@ -124,7 +124,7 @@ describe("Responses Format", () => {
       expect(req.tools![0]!.description).toBeUndefined();
     });
 
-    it("filters out non-function tools", () => {
+    it("separates server tools from user-defined function tools", () => {
       const req = responsesFormat.parseRequest({
         model: "codex-mini",
         input: "hi",
@@ -132,6 +132,38 @@ describe("Responses Format", () => {
       });
       expect(req.tools).toHaveLength(1);
       expect(req.tools![0]!.name).toBe("run_code");
+      expect(req.serverToolTypes).toEqual(["web_search"]);
+    });
+
+    it("maps function_call input items to tool messages with arguments", () => {
+      const req = responsesFormat.parseRequest({
+        model: "codex-mini",
+        input: [
+          { role: "user", content: "weather?" },
+          {
+            type: "function_call",
+            call_id: "call_xyz",
+            name: "get_weather",
+            arguments: '{"city":"SF"}',
+          },
+        ],
+      });
+      const toolMsg = req.messages.find((m) => m.role === "tool");
+      expect(toolMsg?.content).toBe('{"city":"SF"}');
+      expect(toolMsg?.toolCallId).toBe("call_xyz");
+      expect(req.lastToolCallId).toBe("call_xyz");
+    });
+
+    it("maps developer role to system in input", () => {
+      const req = responsesFormat.parseRequest({
+        model: "codex-mini",
+        input: [
+          { role: "developer", content: "Be terse" },
+          { role: "user", content: "hi" },
+        ],
+      });
+      expect(req.systemMessage).toBe("Be terse");
+      expect(req.messages.map((m) => m.role)).toEqual(["system", "user"]);
     });
   });
 

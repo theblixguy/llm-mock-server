@@ -170,6 +170,7 @@ describe("parse-helpers", () => {
         {},
         [{ role: "user", content: "hello" }],
         undefined,
+        [],
         "gpt-4",
         {
           messages: [],
@@ -183,6 +184,7 @@ describe("parse-helpers", () => {
       expect(result.systemMessage).toBe("");
       expect(result.tools).toBeUndefined();
       expect(result.toolNames).toEqual([]);
+      expect(result.serverToolTypes).toEqual([]);
       expect(result.lastToolCallId).toBeUndefined();
       expect(result.headers).toEqual({});
       expect(result.path).toBe("");
@@ -194,6 +196,7 @@ describe("parse-helpers", () => {
         { model: "claude-sonnet" },
         [],
         undefined,
+        [],
         "default-model",
         {},
       );
@@ -206,6 +209,7 @@ describe("parse-helpers", () => {
         { model: "" },
         [],
         undefined,
+        [],
         "gpt-4",
         {},
       );
@@ -223,6 +227,7 @@ describe("parse-helpers", () => {
         {},
         messages,
         undefined,
+        [],
         "m",
         {},
       );
@@ -239,6 +244,7 @@ describe("parse-helpers", () => {
         {},
         messages,
         undefined,
+        [],
         "m",
         {},
       );
@@ -250,8 +256,24 @@ describe("parse-helpers", () => {
         { name: "get_weather", parameters: {} },
         { name: "search", parameters: {} },
       ];
-      const result = buildMockRequest("openai", {}, [], tools, "m", {});
+      const result = buildMockRequest("openai", {}, [], tools, [], "m", {});
       expect(result.toolNames).toEqual(["get_weather", "search"]);
+    });
+
+    it("passes through server tool types", () => {
+      const result = buildMockRequest(
+        "anthropic",
+        {},
+        [],
+        undefined,
+        ["web_search_20250305", "bash_20250124"],
+        "m",
+        {},
+      );
+      expect(result.serverToolTypes).toEqual([
+        "web_search_20250305",
+        "bash_20250124",
+      ]);
     });
 
     it("extracts last tool call id", () => {
@@ -264,6 +286,7 @@ describe("parse-helpers", () => {
         {},
         messages,
         undefined,
+        [],
         "m",
         {},
       );
@@ -276,6 +299,7 @@ describe("parse-helpers", () => {
         { stream: false },
         [],
         undefined,
+        [],
         "m",
         {},
       );
@@ -292,6 +316,7 @@ describe("parse-helpers", () => {
         {},
         [],
         undefined,
+        [],
         "m",
         {},
         meta,
@@ -306,6 +331,7 @@ describe("parse-helpers", () => {
         {},
         [{ role: "system" as const, content: "sys" }],
         undefined,
+        [],
         "m",
         {},
       );

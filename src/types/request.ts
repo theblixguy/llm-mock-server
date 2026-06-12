@@ -25,6 +25,13 @@ export interface MockRequest {
   readonly tools?: readonly ToolDef[] | undefined;
   /** Tool names pulled out from `tools` for quick lookups via `whenTool()`. */
   readonly toolNames: readonly string[];
+  /**
+   * The `type` strings of server-side / built-in tools the request enabled
+   * (e.g. Anthropic `web_search_20250305`, Responses `web_search`). These are
+   * provider capabilities rather than user-defined tools, so they're kept
+   * separate from `tools`/`toolNames` and matched via `whenServerTool()`.
+   */
+  readonly serverToolTypes: readonly string[];
   /** Set when the last message was a tool result. Used by `whenToolResult()`. */
   readonly lastToolCallId: string | undefined;
   /** The raw request body, for anything we don't extract. */

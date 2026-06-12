@@ -48,6 +48,11 @@ export class RuleBuilder {
     return this.when({ toolName });
   }
 
+  /** Shorthand for `when({ serverTool })`. Matches a server-side tool by its `type`. */
+  whenServerTool(type: string): PendingRule {
+    return this.when({ serverTool: type });
+  }
+
   /** Shorthand for `when({ toolCallId })`. */
   whenToolResult(toolCallId: string): PendingRule {
     return this.when({ toolCallId });

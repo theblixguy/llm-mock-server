@@ -159,6 +159,25 @@ server.whenTool("get_weather").reply({
 server.whenToolResult("call_abc").reply("Got your result!");
 ```
 
+`whenTool` matches user-defined tools by name. That covers function and custom
+tools on OpenAI, and `input_schema` tools on Anthropic. Provider server-side
+tools like Anthropic's `web_search_20250305` or the Responses `web_search` are
+kept separate. Match those by their `type` with `whenServerTool`.
+
+```typescript
+server.whenServerTool("web_search_20250305").reply("Pretend I searched.");
+```
+
+Nothing in the request is dropped. The full request body is on `req.raw`, so a
+predicate can match on anything the structured matchers don't cover.
+
+```typescript
+server.when((req) => {
+  const body = req.raw as { tool_choice?: unknown };
+  return body.tool_choice === "required";
+}).reply("Forced a tool call.");
+```
+
 ### Error injection
 
 Errors are first-class replies and follow the same rule system as everything else.

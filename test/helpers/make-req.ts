@@ -9,6 +9,7 @@ export function makeReq(overrides: Partial<MockRequest> = {}): MockRequest {
     lastMessage: "hello",
     systemMessage: "",
     toolNames: [],
+    serverToolTypes: [],
     lastToolCallId: undefined,
     raw: {},
     headers: {},

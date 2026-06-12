@@ -77,6 +77,25 @@ describe("OpenAI Format", () => {
       expect(req.toolNames).toEqual(["get_weather", "search"]);
     });
 
+    it("keeps custom tool names alongside function tools", () => {
+      const req = chatCompletionsFormat.parseRequest({
+        model: "gpt-5.4",
+        messages: [{ role: "user", content: "hi" }],
+        tools: [
+          { type: "function", function: { name: "get_weather" } },
+          {
+            type: "custom",
+            custom: { name: "code_exec", description: "Run code" },
+          },
+        ],
+      });
+      expect(req.tools).toHaveLength(2);
+      expect(req.toolNames).toEqual(["get_weather", "code_exec"]);
+      const custom = req.tools![1]!;
+      expect(custom.description).toBe("Run code");
+      expect(custom.parameters).toBeUndefined();
+    });
+
     it("extracts lastToolCallId from tool messages", () => {
       const req = chatCompletionsFormat.parseRequest({
         model: "gpt-5.4",
@@ -96,6 +115,23 @@ describe("OpenAI Format", () => {
         ],
       });
       expect(req.lastMessage).toContain("Hello");
+    });
+
+    it("maps developer role to system and function role to tool", () => {
+      const req = chatCompletionsFormat.parseRequest({
+        model: "gpt-5.4",
+        messages: [
+          { role: "developer", content: "Be precise" },
+          { role: "user", content: "hi" },
+          { role: "function", name: "get_weather", content: "72F" },
+        ],
+      });
+      expect(req.systemMessage).toBe("Be precise");
+      expect(req.messages.map((m) => m.role)).toEqual([
+        "system",
+        "user",
+        "tool",
+      ]);
     });
 
     it("rejects requests with invalid role values", () => {
