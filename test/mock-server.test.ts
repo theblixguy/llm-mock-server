@@ -321,6 +321,43 @@ describe("MockServer (end-to-end)", () => {
         "Sequence requires at least one entry",
       );
     });
+
+    it("replays the previous step on a retried request without advancing", async () => {
+      server.when("step").replySequence(["First.", "Second.", "Third."]);
+      server.fallback("Done.");
+
+      const postRetry = async (retryCount: number): Promise<string> => {
+        const res = await fetch(`${server.url}/v1/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-stainless-retry-count": String(retryCount),
+          },
+          body: JSON.stringify({
+            model: "gpt-5.4",
+            messages: [{ role: "user", content: "step" }],
+            stream: false,
+          }),
+        });
+        const json = (await res.json()) as OpenAIResponse;
+        return json.choices[0]!.message.content;
+      };
+
+      const results: string[] = [];
+      results.push((await postOpenAI("step")).choices[0]!.message.content);
+      results.push(await postRetry(1));
+      results.push(await postRetry(2));
+      results.push((await postOpenAI("step")).choices[0]!.message.content);
+      results.push((await postOpenAI("step")).choices[0]!.message.content);
+
+      expect(results).toEqual([
+        "First.",
+        "First.",
+        "First.",
+        "Second.",
+        "Third.",
+      ]);
+    });
   });
 
   describe("request validation", () => {
