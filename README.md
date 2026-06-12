@@ -238,6 +238,8 @@ server.when("next step").replySequence([
 ]);
 ```
 
+A retried request replays the previous reply instead of advancing. The OpenAI and Anthropic SDKs retry on their own and send an `x-stainless-retry-count` header, so a retry does not skip an entry or consume the sequence.
+
 #### Conditional replies
 
 Use a function resolver when the reply depends on the request content.

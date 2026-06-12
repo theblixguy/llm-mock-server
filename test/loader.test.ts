@@ -149,11 +149,15 @@ describe("Loader", () => {
       const req = makeReq({ lastMessage: "step" });
       const match1 = engine.match(req);
       if (!match1) throw new Error("expected match1");
-      expect((match1.resolve as () => string)()).toBe("First.");
+      expect((match1.resolve as (r: MockRequest) => string)(req)).toBe(
+        "First.",
+      );
 
       const match2 = engine.match(req);
       if (!match2) throw new Error("expected match2");
-      expect((match2.resolve as () => string)()).toBe("Second.");
+      expect((match2.resolve as (r: MockRequest) => string)(req)).toBe(
+        "Second.",
+      );
 
       expect(engine.match(req)).toBeUndefined();
     });

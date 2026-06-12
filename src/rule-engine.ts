@@ -86,19 +86,39 @@ interface SequenceStep {
   readonly options?: ReplyOptions | undefined;
 }
 
+/**
+ * Header the OpenAI and Anthropic SDKs (both Stainless-generated) send on every
+ * request, starting at `0` and incrementing on each retry.
+ */
+const RETRY_COUNT_HEADER = "x-stainless-retry-count";
+
+/**
+ * A retried request from an SDK is the same logical call, not a new one, so it
+ * must not advance one-shot state like a sequence position or a `times()`
+ * budget.
+ */
+function isRetry(req: MockRequest): boolean {
+  const count = req.headers[RETRY_COUNT_HEADER];
+  return count !== undefined && Number(count) > 0;
+}
+
 export function createSequenceResolver(
   steps: readonly SequenceStep[],
   rule: { options: ReplyOptions },
-): { resolver: () => Reply; entryCount: number } {
+): { resolver: (req: MockRequest) => Reply; entryCount: number } {
   if (steps.length === 0)
     throw new Error("Sequence requires at least one entry.");
   let index = 0;
   const last = steps[steps.length - 1]!;
+  let current = steps[0]!;
   return {
-    resolver: () => {
-      const step = steps[index++] ?? last;
-      rule.options = step.options ?? {};
-      return step.reply;
+    resolver: (req) => {
+      // A retry replays the previous step rather than advancing the sequence.
+      if (!(isRetry(req) && index > 0)) {
+        current = steps[index++] ?? last;
+      }
+      rule.options = current.options ?? {};
+      return current.reply;
     },
     entryCount: steps.length,
   };
@@ -132,15 +152,20 @@ export class RuleEngine {
   }
 
   match(req: MockRequest): Rule | undefined {
+    // A retry is the same logical call, so it must not consume the rule's
+    // remaining budget. The resolver replays its previous reply to match.
+    const retry = isRetry(req);
     for (let i = 0; i < this.rules.length; i++) {
       const rule = this.rules[i]!;
 
       if (rule.remaining <= 0) continue;
       if (!rule.match(req)) continue;
 
-      rule.remaining--;
-      if (rule.remaining <= 0) {
-        this.rules.splice(i, 1);
+      if (!retry) {
+        rule.remaining--;
+        if (rule.remaining <= 0) {
+          this.rules.splice(i, 1);
+        }
       }
       return rule;
     }
