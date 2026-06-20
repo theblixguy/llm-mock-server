@@ -67,6 +67,6 @@
     "typedoc": "0.28.19",
     "typedoc-theme-oxide": "0.3.0",
     "typescript": "6.0.3",
-    "vitest": "4.1.8"
+    "vitest": "4.1.9"
   }
 }
